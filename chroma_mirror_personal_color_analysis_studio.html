@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chroma Mirror — Personal Color Analysis Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cormorant Garamond for Editorial Aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+          },
+          colors: {
+            alabaster: '#F9F8F6',
+            neutralGray: '#808080',
+            charcoal: '#222120',
+            mutedInk: '#6B6864',
+            hairline: '#E5E2DC',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Smooth theme & drape transitions */
+    body {
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    /* Neutral Gray Mode (#808080) for accurate color perception */
+    body.neutral-mode {
+      background-color: #808080 !important;
+      color: #F5F5F5 !important;
+    }
+    body.neutral-mode .studio-surface {
+      background-color: #767676 !important;
+      border-color: #969696 !important;
+      color: #F5F5F5 !important;
+    }
+    body.neutral-mode .studio-muted {
+      color: #E0E0E0 !important;
+    }
+    body.neutral-mode .studio-pill {
+      background-color: #686868 !important;
+      border-color: #9E9E9E !important;
+      color: #FFFFFF !important;
+    }
+    body.neutral-mode .studio-pill.active {
+      background-color: #222120 !important;
+      border-color: #FFFFFF !important;
+      color: #FFFFFF !important;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(120, 118, 114, 0.25);
+      border-radius: 999px;
+    }
+
+    /* Mirror video flip */
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+
+    /* Custom range input styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 2px;
+      background: #D4CFC7;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 14px;
+      width: 14px;
+      border-radius: 50%;
+      background: #222120;
+      margin-top: -6px;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body class="bg-alabaster text-charcoal font-sans min-h-screen antialiased selection:bg-charcoal selection:text-white">
+
+  <!-- Toast Notification (replaces alert()) -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-charcoal text-white text-xs tracking-wide px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+      <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+      <span id="toast-message">Action completed</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-hairline bg-alabaster/90 backdrop-blur-md studio-surface transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full border border-charcoal/20 flex items-center justify-center bg-white/60">
+          <span class="w-4 h-4 rounded-full bg-gradient-to-tr from-[#C99B72] via-[#E8D5C4] to-[#6B81A8]"></span>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-medium tracking-tight leading-none">Chroma Mirror</h1>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-mutedInk studio-muted mt-0.5">Personal Color Analysis Studio</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Lighting Tip Pill -->
+        <div class="hidden md:flex items-center gap-1.5 text-[11px] text-mutedInk studio-muted px-3 py-1.5 rounded-full border border-hairline studio-surface">
+          <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Tip: Face natural daylight &amp; avoid harsh overhead shadows</span>
+        </div>
+
+        <!-- Neutral Gray Backdrop Toggle -->
+        <button id="neutral-toggle" class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-hairline bg-white/70 hover:bg-white text-xs font-medium transition-all studio-pill" title="Switch surrounding UI to neutral mid-gray (#808080) for accurate color perception">
+          <span class="w-3 h-3 rounded-full bg-[#808080] border border-black/15"></span>
+          <span class="hidden sm:inline">Neutral Gray</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- LEFT / CENTER: Live Webcam Mirror & Drape Stage -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        
+        <!-- Mirror Frame -->
+        <div class="relative w-full aspect-[4/5] sm:aspect-[4/3] lg:aspect-[4/4.2] bg-[#EAE6DF] rounded-3xl overflow-hidden shadow-[0_20px_50px_-20px_rgba(0,0,0,0.12)] border border-hairline studio-surface select-none">
+          
+          <!-- Stage Container (Video / Uploaded Image / Fallback Silhouette) -->
+          <div id="mirror-stage" class="relative w-full h-full overflow-hidden flex items-center justify-center bg-[#D8D4CD]">
+            
+            <!-- Live Mirrored Webcam Feed -->
+            <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover mirror-video hidden"></video>
+            
+            <!-- Uploaded Photo -->
+            <img id="uploaded-photo" alt="Uploaded portrait" class="w-full h-full object-cover hidden" />
+            
+            <!-- Graceful Fallback Studio Silhouette / Placeholder -->
+            <div id="fallback-stage" class="w-full h-full flex flex-col items-center justify-center relative bg-gradient-to-b from-[#DDD8D0] to-[#C8C2B8]">
+              <svg id="portrait-svg" viewBox="0 0 400 460" class="w-full h-full max-w-[380px] object-contain opacity-90" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="skinTone" cx="45%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#EBD0BC" />
+                    <stop offset="70%" stop-color="#D9B69E" />
+                    <stop offset="100%" stop-color="#C69D84" />
+                  </radialGradient>
+                  <linearGradient id="hairGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3E332D" />
+                    <stop offset="100%" stop-color="#211B18" />
+                  </linearGradient>
+                </defs>
+                <!-- Soft studio halo -->
+                <circle cx="200" cy="180" r="140" fill="#FFFFFF" fill-opacity="0.22" />
+                <!-- Hair Back -->
+                <path d="M110 190 C105 90, 295 90, 290 190 C295 270, 275 315, 260 330 L140 330 C125 315, 105 270, 110 190 Z" fill="url(#hairGrad)" />
+                <!-- Neck & Shoulders -->
+                <path d="M168 250 L168 330 C140 345, 70 375, 55 460 L345 460 C330 375, 260 345, 232 330 L232 250 Z" fill="url(#skinTone)" />
+                <!-- Subtle Collarbone Shadow -->
+                <path d="M150 355 Q200 375 250 355" fill="none" stroke="#B68C73" stroke-width="2" stroke-linecap="round" opacity="0.45" />
+                <!-- Face -->
+                <ellipse cx="200" cy="185" rx="68" ry="86" fill="url(#skinTone)" />
+                <!-- Hair Front / Waves -->
+                <path d="M132 180 C128 115, 175 96, 200 105 C235 96, 272 115, 268 180 C260 140, 235 128, 200 128 C165 128, 140 140, 132 180 Z" fill="url(#hairGrad)" />
+                <!-- Subtle facial features -->
+                <path d="M162 172 Q175 166 186 172" fill="none" stroke="#6E5242" stroke-width="2" stroke-linecap="round" opacity="0.65" />
+                <path d="M214 172 Q225 166 238 172" fill="none" stroke="#6E5242" stroke-width="2" stroke-linecap="round" opacity="0.65" />
+                <circle cx="174" cy="186" r="4.5" fill="#46362E" />
+                <circle cx="226" cy="186" r="4.5" fill="#46362E" />
+                <path d="M200 190 L196 214 Q200 218 205 214" fill="none" stroke="#B48870" stroke-width="1.8" stroke-linecap="round" opacity="0.55" />
+                <path d="M182 234 Q200 242 218 234" fill="none" stroke="#C27D76" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+              </svg>
+
+              <!-- Overlay prompt when camera is off -->
+              <div id="camera-prompt-badge" class="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2 pointer-events-auto z-20">
+                <span class="bg-white/85 backdrop-blur-md text-charcoal text-[11px] font-medium px-3 py-1.5 rounded-full shadow-sm border border-black/5">
+                  Studio Silhouette Mode
+                </span>
+                <div class="flex items-center gap-2">
+                  <button id="enable-webcam-btn" class="bg-charcoal hover:bg-black text-white text-xs font-medium px-3.5 py-1.5 rounded-full shadow-sm transition-all flex items-center gap-1.5">
+                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                    <span>Enable Webcam</span>
+                  </button>
+                  <label class="bg-white/90 hover:bg-white text-charcoal text-xs font-medium px-3.5 py-1.5 rounded-full shadow-sm border border-black/10 cursor-pointer transition-all flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>Upload Photo</span>
+                    <input type="file" id="photo-upload-input" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= DRAPE OVERLAYS ================= -->
+
+            <!-- 0. HAIR COLOR DRAPE OVERLAY (Feathered arch/halo around top & sides of face) -->
+            <div id="drape-hair" class="absolute inset-0 pointer-events-none hidden transition-opacity duration-300 z-[5]" style="opacity: 0.85;">
+              <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" class="w-full h-full">
+                <defs>
+                  <linearGradient id="hairOverlayGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#3B261D" />
+                    <stop offset="50%" stop-color="#5A3C2E" />
+                    <stop offset="100%" stop-color="#3B261D" />
+                  </linearGradient>
+                  <radialGradient id="hairSheen" cx="50%" cy="18%" r="48%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+                    <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0.02" />
+                    <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+                  </radialGradient>
+                  <filter id="hairFeather" x="-15%" y="-15%" width="130%" height="130%">
+                    <feGaussianBlur stdDeviation="24" />
+                  </filter>
+                  <!-- Soft feathered arch mask that leaves the face open -->
+                  <mask id="hairArchMask">
+                    <rect x="0" y="0" width="1000" height="1000" fill="black" />
+                    <path id="hair-mask-outer" d="M 0,0 L 1000,0 L 1000,720 L 820,720 C 800,520 790,340 730,240 C 660,130 340,130 270,240 C 210,340 200,520 180,720 L 0,720 Z" fill="white" filter="url(#hairFeather)" />
+                    <ellipse id="hair-mask-inner" cx="500" cy="400" rx="235" ry="275" fill="black" filter="url(#hairFeather)" />
+                  </mask>
+                </defs>
+                <g mask="url(#hairArchMask)">
+                  <rect x="0" y="0" width="1000" height="820" fill="url(#hairOverlayGrad)" />
+                  <rect x="0" y="0" width="1000" height="820" fill="url(#hairSheen)" />
+                </g>
+              </svg>
+            </div>
+
+            <!-- 1. COLLAR DRAPE OVERLAY (Elliptical curved neck cutout) -->
+            <div id="drape-collar" class="absolute inset-x-0 bottom-0 pointer-events-none transition-all duration-300 z-[6]" style="height: 36%;">
+              <svg viewBox="0 0 1000 400" preserveAspectRatio="none" class="w-full h-full drop-shadow-[0_-10px_24px_rgba(0,0,0,0.18)]">
+                <defs>
+                  <linearGradient id="collarSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22" />
+                    <stop offset="35%" stop-color="#FFFFFF" stop-opacity="0.03" />
+                    <stop offset="100%" stop-color="#000000" stop-opacity="0.22" />
+                  </linearGradient>
+                  <linearGradient id="collarMetallicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop id="cm-stop-0" offset="0%" stop-color="#FFF2B2" />
+                    <stop id="cm-stop-1" offset="32%" stop-color="#D4AF37" />
+                    <stop id="cm-stop-2" offset="55%" stop-color="#F9E076" />
+                    <stop id="cm-stop-3" offset="78%" stop-color="#A67C00" />
+                    <stop id="cm-stop-4" offset="100%" stop-color="#E5C158" />
+                  </linearGradient>
+                </defs>
+                <path id="collar-path" d="M 0,40 C 160,15 310,10 355,0 C 375,155 625,155 645,0 C 690,10 840,15 1000,40 L 1000,400 L 0,400 Z" fill="#C97B63" class="transition-colors duration-300" />
+                <path d="M 0,40 C 160,15 310,10 355,0 C 375,155 625,155 645,0 C 690,10 840,15 1000,40 L 1000,400 L 0,400 Z" fill="url(#collarSheen)" />
+              </svg>
+            </div>
+
+            <!-- 2. FULL FRAME BORDER OVERLAY -->
+            <div id="drape-frame" class="absolute inset-0 pointer-events-none hidden transition-colors duration-300 z-[6]" style="border: 48px solid #C97B63; box-shadow: inset 0 0 36px rgba(0,0,0,0.22);"></div>
+
+            <!-- 3. SPLIT COMPARISON OVERLAY (Left vs Right) -->
+            <div id="drape-split" class="absolute inset-x-0 bottom-0 pointer-events-none hidden transition-all duration-300 z-[6]" style="height: 36%;">
+              <div class="relative w-full h-full flex">
+                <!-- Left Drape -->
+                <svg viewBox="0 0 500 400" preserveAspectRatio="none" class="w-1/2 h-full">
+                  <defs>
+                    <linearGradient id="splitLeftMetallic" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop id="sl-stop-0" offset="0%" stop-color="#FFF2B2" />
+                      <stop id="sl-stop-1" offset="38%" stop-color="#D4AF37" />
+                      <stop id="sl-stop-2" offset="62%" stop-color="#F9E076" />
+                      <stop id="sl-stop-3" offset="100%" stop-color="#9A7200" />
+                    </linearGradient>
+                  </defs>
+                  <path id="split-left-path" d="M 0,40 C 160,15 310,10 355,0 C 375,155 500,155 500,155 L 500,400 L 0,400 Z" fill="#D4AF37" class="transition-colors duration-300" />
+                </svg>
+                <!-- Right Drape -->
+                <svg viewBox="0 0 500 400" preserveAspectRatio="none" class="w-1/2 h-full">
+                  <defs>
+                    <linearGradient id="splitRightMetallic" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop id="sr-stop-0" offset="0%" stop-color="#FFFFFF" />
+                      <stop id="sr-stop-1" offset="38%" stop-color="#C0C5CE" />
+                      <stop id="sr-stop-2" offset="62%" stop-color="#E5E9F0" />
+                      <stop id="sr-stop-3" offset="100%" stop-color="#7E8591" />
+                    </linearGradient>
+                  </defs>
+                  <path id="split-right-path" d="M 0,155 C 0,155 125,155 145,0 C 190,10 340,15 500,40 L 500,400 L 0,400 Z" fill="#C0C5CE" class="transition-colors duration-300" />
+                </svg>
+                <!-- Center hairline divider -->
+                <div class="absolute inset-y-0 left-1/2 w-[1.5px] bg-white/70 shadow-sm -translate-x-1/2"></div>
+              </div>
+              <!-- Split Color Badges -->
+              <div class="absolute bottom-3 left-3 bg-black/50 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full font-medium tracking-wide">
+                L: <span id="split-left-label">Yellow Gold (18k)</span>
+              </div>
+              <div class="absolute bottom-3 right-3 bg-black/50 backdrop-blur-sm text-white text-[10px] px-2.5 py-1 rounded-full font-medium tracking-wide">
+                R: <span id="split-right-label">Sterling Silver</span>
+              </div>
+            </div>
+
+            <!-- Live Hair Active Pill -->
+            <div id="active-hair-badge" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-10 bg-black/45 backdrop-blur-md text-white px-3.5 py-1 rounded-full flex items-center gap-2 text-[11px] tracking-wide shadow-md pointer-events-none">
+              <span id="hair-badge-dot" class="w-2.5 h-2.5 rounded-full border border-white/60" style="background-color: #3B261D;"></span>
+              <span class="opacity-75">Hair:</span>
+              <span id="hair-badge-name" class="font-medium">Espresso Brown</span>
+            </div>
+
+            <!-- Live Active Swatch Indicator -->
+            <div id="active-swatch-badge" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 bg-black/45 backdrop-blur-md text-white px-4 py-1.5 rounded-full flex items-center gap-2.5 text-xs tracking-wide shadow-md pointer-events-none">
+              <span id="badge-dot" class="w-3 h-3 rounded-full border border-white/60" style="background-color: #C97B63;"></span>
+              <span id="badge-name" class="font-medium">Terracotta</span>
+              <span id="badge-hex" class="opacity-75 font-mono text-[10px]">#C97B63</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Controls Bar -->
+        <div class="bg-white/80 studio-surface border border-hairline rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- Drape Mode Switcher -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-alabaster studio-pill p-1 rounded-xl border border-hairline">
+                <button data-mode="collar" class="drape-mode-btn active px-3 py-1.5 rounded-lg text-xs font-medium bg-charcoal text-white transition-all">
+                  Collar Drape
+                </button>
+                <button data-mode="frame" class="drape-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium text-mutedInk hover:text-charcoal transition-all">
+                  Full Frame
+                </button>
+                <button data-mode="split" class="drape-mode-btn px-3 py-1.5 rounded-lg text-xs font-medium text-mutedInk hover:text-charcoal transition-all">
+                  Split Compare
+                </button>
+              </div>
+              <!-- Toggleable Hair Drape Overlay Pill -->
+              <button id="toggle-hair-overlay-btn" class="px-3 py-1.5 rounded-xl border border-hairline bg-white/70 hover:bg-white text-xs font-medium transition-all flex items-center gap-1.5 studio-pill">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span id="toggle-hair-label">Hair Drape: Off</span>
+              </button>
+            </div>
+
+            <!-- Camera & Capture Actions -->
+            <div class="flex items-center gap-2">
+              <button id="toggle-source-btn" class="px-3 py-1.5 rounded-xl border border-hairline bg-white/70 hover:bg-white text-xs font-medium transition-all flex items-center gap-1.5 studio-pill hidden">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span id="toggle-source-label">Switch to Silhouette</span>
+              </button>
+              <button id="capture-btn" class="px-4 py-1.5 rounded-xl bg-charcoal hover:bg-black text-white text-xs font-medium transition-all flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="aperture" class="w-3.5 h-3.5"></i>
+                <span>Capture Snapshot</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Height / Size Slider & Split Side Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-hairline/70">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+              <span class="text-[11px] uppercase tracking-wider text-mutedInk studio-muted whitespace-nowrap">Drape Height</span>
+              <input id="drape-height-slider" type="range" min="20" max="55" value="36" class="w-full max-w-[180px]" />
+              <span id="drape-height-val" class="text-[11px] font-mono text-mutedInk studio-muted w-8">36%</span>
+            </div>
+
+            <!-- Active side selector when in Split Comparison mode -->
+            <div id="split-side-controls" class="hidden items-center gap-2">
+              <span class="text-[11px] text-mutedInk studio-muted">Editing side:</span>
+              <button id="edit-left-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-charcoal text-white">Left</button>
+              <button id="edit-right-btn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-hairline text-mutedInk">Right</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Snapshot Comparison Grid -->
+        <div id="snapshot-section" class="bg-white/80 studio-surface border border-hairline rounded-2xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-medium">Comparison Snapshots <span id="snapshot-count" class="text-mutedInk studio-muted font-normal">(0/4)</span></h2>
+              <p class="text-[11px] text-mutedInk studio-muted">Capture up to 4 drapes to compare your complexion side-by-side.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="clear-snapshots-btn" class="text-[11px] text-mutedInk studio-muted hover:text-charcoal px-2.5 py-1 rounded-lg border border-transparent hover:border-hairline transition-all hidden">
+                Clear All
+              </button>
+              <button id="download-grid-btn" class="px-3 py-1.5 rounded-xl bg-alabaster hover:bg-white border border-hairline text-xs font-medium flex items-center gap-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed studio-pill" disabled>
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Download Grid</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="snapshot-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <!-- Empty slots generated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Section Order: 1. Undertone & 12-Season -> 2. Custom Drape -> 3. Hair -> 4. Metallic -->
+      <aside class="lg:col-span-5 flex flex-col gap-4">
+        
+        <!-- SECTION 1A: Quick Undertone Test Card -->
+        <div class="bg-white/85 studio-surface border border-hairline rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="font-serif text-xl font-medium">Undertone Quick Test</h2>
+              <p class="text-[11px] text-mutedInk studio-muted">Compare Warm vs. Cool drapes to spot your undertone</p>
+            </div>
+            <button id="quick-split-undertone" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-hairline hover:bg-alabaster studio-pill transition-all">
+              Gold vs. Silver Split
+            </button>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <span class="block text-[10px] uppercase tracking-[0.15em] text-amber-800 studio-muted font-semibold mb-2">Warm</span>
+              <div id="undertone-warm-grid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+            <div>
+              <span class="block text-[10px] uppercase tracking-[0.15em] text-slate-600 studio-muted font-semibold mb-2">Cool</span>
+              <div id="undertone-cool-grid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 1B: 12-Season Color Analysis Card -->
+        <div class="bg-white/85 studio-surface border border-hairline rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div>
+            <h2 class="font-serif text-xl font-medium">12-Season Analysis</h2>
+            <p class="text-[11px] text-mutedInk studio-muted">Explore curated palettes for every sub-season</p>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 bg-alabaster studio-pill p-1 rounded-xl border border-hairline">
+            <button data-season="Spring" class="season-tab active py-1.5 rounded-lg text-xs font-medium bg-charcoal text-white transition-all">Spring</button>
+            <button data-season="Summer" class="season-tab py-1.5 rounded-lg text-xs font-medium text-mutedInk hover:text-charcoal transition-all">Summer</button>
+            <button data-season="Autumn" class="season-tab py-1.5 rounded-lg text-xs font-medium text-mutedInk hover:text-charcoal transition-all">Autumn</button>
+            <button data-season="Winter" class="season-tab py-1.5 rounded-lg text-xs font-medium text-mutedInk hover:text-charcoal transition-all">Winter</button>
+          </div>
+
+          <div id="subseason-pills" class="flex flex-wrap gap-2"></div>
+
+          <div class="bg-alabaster/90 studio-surface border border-hairline rounded-xl p-3.5">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <h3 id="subseason-title" class="font-serif text-lg font-medium leading-tight">Bright Spring</h3>
+              <span id="subseason-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-white border border-hairline text-charcoal">Warm-Neutral</span>
+            </div>
+            <p id="subseason-desc" class="text-xs text-mutedInk studio-muted leading-relaxed mb-3"></p>
+            
+            <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-hairline/70 text-[11px]">
+              <div>
+                <span class="block text-[9px] uppercase tracking-wider text-mutedInk studio-muted">Temperature</span>
+                <span id="dim-temp" class="font-medium">Warm</span>
+              </div>
+              <div>
+                <span class="block text-[9px] uppercase tracking-wider text-mutedInk studio-muted">Value</span>
+                <span id="dim-value" class="font-medium">Light–Med</span>
+              </div>
+              <div>
+                <span class="block text-[9px] uppercase tracking-wider text-mutedInk studio-muted">Chroma</span>
+                <span id="dim-chroma" class="font-medium">High / Clear</span>
+              </div>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-hairline/70 text-[11px]">
+              <span class="text-mutedInk studio-muted">Best Metals &amp; Makeup: </span>
+              <span id="subseason-metals" class="font-medium">Bright yellow gold, coral blush, warm peach gloss</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] uppercase tracking-wider text-mutedInk studio-muted">Curated Drape Swatches</span>
+              <span class="text-[10px] text-mutedInk studio-muted">Click any swatch to drape</span>
+            </div>
+            <div id="season-swatch-grid" class="grid grid-cols-4 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Custom Color Picker Card (Right before Hair) -->
+        <div class="bg-white/85 studio-surface border border-hairline rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <label for="custom-color-input" class="relative w-11 h-11 rounded-xl border border-black/10 shadow-inner cursor-pointer overflow-hidden flex-shrink-0" style="background-color: #C97B63;" id="custom-color-preview">
+              <input type="color" id="custom-color-input" value="#C97B63" class="opacity-0 w-full h-full cursor-pointer" />
+            </label>
+            <div>
+              <h3 class="text-sm font-medium">Custom Drape Color</h3>
+              <p class="text-[11px] text-mutedInk studio-muted">Test any exact hex shade from your wardrobe</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="custom-hex-text" value="#C97B63" maxlength="7" class="w-20 px-2.5 py-1.5 text-xs font-mono uppercase border border-hairline rounded-lg bg-alabaster text-charcoal focus:outline-none focus:border-charcoal" />
+            <button id="apply-custom-btn" class="px-3 py-1.5 rounded-lg bg-charcoal hover:bg-black text-white text-xs font-medium transition-all">
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 3: Hair Color Draping Lab -->
+        <div class="bg-white/85 studio-surface border border-hairline rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif text-xl font-medium">Hair Color Draping Lab</h2>
+              <p class="text-[11px] text-mutedInk studio-muted">Combine with any clothing or metallic drape for a full look</p>
+            </div>
+            <button id="hair-lab-toggle-btn" class="text-[11px] font-medium px-3 py-1.5 rounded-full border border-hairline bg-alabaster hover:bg-white studio-pill transition-all">
+              Enable Overlay
+            </button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 bg-alabaster studio-pill p-1 rounded-xl border border-hairline">
+            <button data-hair-cat="Naturals" class="hair-cat-tab active py-1.5 rounded-lg text-[11px] font-medium bg-charcoal text-white transition-all">Naturals</button>
+            <button data-hair-cat="Warm" class="hair-cat-tab py-1.5 rounded-lg text-[11px] font-medium text-mutedInk hover:text-charcoal transition-all">Warm</button>
+            <button data-hair-cat="Cool" class="hair-cat-tab py-1.5 rounded-lg text-[11px] font-medium text-mutedInk hover:text-charcoal transition-all">Cool</button>
+            <button data-hair-cat="Fashion" class="hair-cat-tab py-1.5 rounded-lg text-[11px] font-medium text-mutedInk hover:text-charcoal transition-all">Vivid</button>
+          </div>
+
+          <div id="hair-swatch-grid" class="grid grid-cols-4 gap-2.5"></div>
+
+          <div class="grid grid-cols-2 gap-3 pt-2.5 border-t border-hairline/70">
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between text-[10px] uppercase tracking-wider text-mutedInk studio-muted">
+                <span>Hair Opacity</span>
+                <span id="hair-opacity-val" class="font-mono">85%</span>
+              </div>
+              <input id="hair-opacity-slider" type="range" min="25" max="100" value="85" class="w-full" />
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="flex justify-between text-[10px] uppercase tracking-wider text-mutedInk studio-muted">
+                <span>Crown Height</span>
+                <span id="hair-crown-val" class="font-mono">400</span>
+              </div>
+              <input id="hair-crown-slider" type="range" min="260" max="520" value="400" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: Metallic & Jewelry Finish Tester -->
+        <div class="bg-white/85 studio-surface border border-hairline rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif text-xl font-medium">Metallic &amp; Jewelry Finish</h2>
+              <p class="text-[11px] text-mutedInk studio-muted">Realistic specular sheen gradients draped near your face</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="split-gold-silver" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-hairline bg-alabaster hover:bg-white studio-pill transition-all">
+              Gold vs. Silver Split
+            </button>
+            <button id="split-rose-plat" class="text-[11px] font-medium px-2.5 py-1 rounded-full border border-hairline bg-alabaster hover:bg-white studio-pill transition-all">
+              Rose Gold vs. Platinum
+            </button>
+          </div>
+          <div id="metallic-swatch-grid" class="grid grid-cols-4 gap-2.5 pt-1"></div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <!-- Editorial Footer -->
+  <footer class="border-t border-hairline mt-8 py-6 text-center text-xs text-mutedInk studio-muted studio-surface">
+    <p class="font-serif text-base text-charcoal studio-muted">Chroma Mirror</p>
+    <p class="text-[10px] uppercase tracking-[0.2em] mt-1">Personal Color Analysis Studio</p>
+  </footer>
+
+  <!-- Hidden Canvas used for Snapshot Capturing & Grid PNG Export -->
+  <canvas id="capture-canvas" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // DATA: UNDERTONE, METALLIC, HAIR & 12-SEASON PALETTES
+    // =========================================================================
+    const UNDERTONE_SWATCHES = {
+      warm: [
+        { name: 'Warm Gold', hex: '#D4AF37' },
+        { name: 'Soft Peach', hex: '#F4B692' },
+        { name: 'Terracotta', hex: '#C97B63' },
+        { name: 'Warm Ivory', hex: '#F5EFE0' },
+      ],
+      cool: [
+        { name: 'Cool Silver', hex: '#C0C5CE' },
+        { name: 'Dusty Rose', hex: '#C89EA7' },
+        { name: 'Icy Blue', hex: '#D6E6F2' },
+        { name: 'Pure White', hex: '#FFFFFF' },
+      ]
+    };
+
+    const METALLIC_SWATCHES = [
+      {
+        name: 'Yellow Gold (18k)',
+        hex: '#D4AF37',
+        stops: ['#FFF2B2', '#D4AF37', '#F9E076', '#A67C00', '#E5C158']
+      },
+      {
+        name: 'Rose Gold',
+        hex: '#E0A39A',
+        stops: ['#FCE3DF', '#E0A39A', '#F3C6BE', '#A86D65', '#E8B3AB']
+      },
+      {
+        name: 'Antique Brass',
+        hex: '#B08D57',
+        stops: ['#E6CFA8', '#B08D57', '#C9AA71', '#7A5E32', '#BDA06A']
+      },
+      {
+        name: 'Sterling Silver',
+        hex: '#C0C5CE',
+        stops: ['#FFFFFF', '#C0C5CE', '#E5E9F0', '#818792', '#D8DCE3']
+      },
+      {
+        name: 'Platinum',
+        hex: '#D8DCE2',
+        stops: ['#FFFFFF', '#D8DCE2', '#F2F4F7', '#949BA6', '#E4E7EC']
+      },
+      {
+        name: 'Burnished Bronze',
+        hex: '#8C6239',
+        stops: ['#CFA67C', '#8C6239', '#B08456', '#54381E', '#9C7044']
+      },
+      {
+        name: 'Copper',
+        hex: '#B87333',
+        stops: ['#F2BA85', '#B87333', '#DA9252', '#784418', '#C98241']
+      },
+      {
+        name: 'Gunmetal',
+        hex: '#525860',
+        stops: ['#949BA5', '#525860', '#707782', '#2B2F36', '#616873']
+      }
+    ];
+
+    const HAIR_SWATCHES = {
+      Naturals: [
+        { name: 'Jet Black', hex: '#141416', highlight: '#2D2F36' },
+        { name: 'Espresso Brown', hex: '#3B261D', highlight: '#5A3C2E' },
+        { name: 'Dark Chocolate', hex: '#4A2E23', highlight: '#6E4838' },
+        { name: 'Chestnut', hex: '#6F422E', highlight: '#9B6247' },
+      ],
+      Warm: [
+        { name: 'Warm Caramel', hex: '#A46A3C', highlight: '#C98E5C' },
+        { name: 'Honey Blonde', hex: '#C79B56', highlight: '#E5BF7E' },
+        { name: 'Copper / Auburn', hex: '#A44A28', highlight: '#CC6B42' },
+        { name: 'Golden Brown', hex: '#8A5A32', highlight: '#B37E4D' },
+      ],
+      Cool: [
+        { name: 'Ash Blonde', hex: '#B9AE9A', highlight: '#D8CFC0' },
+        { name: 'Champagne Blonde', hex: '#D6C9B4', highlight: '#ECE3D3' },
+        { name: 'Cool Ash Brown', hex: '#6E635A', highlight: '#8F8277' },
+        { name: 'Slate Blue-Black', hex: '#1F2633', highlight: '#3A465C' },
+      ],
+      Fashion: [
+        { name: 'Burgundy / Wine', hex: '#662135', highlight: '#913852' },
+        { name: 'Rose Pink', hex: '#D48A9E', highlight: '#E8B0BF' },
+        { name: 'Soft Lavender', hex: '#9A88B5', highlight: '#C0B0D6' },
+        { name: 'Deep Plum', hex: '#4B2848', highlight: '#73426E' },
+      ]
+    };
+
+    const SEASONS_DATA = {
+      Spring: [
+        {
+          id: 'bright-spring',
+          name: 'Bright Spring',
+          badge: 'Warm-Neutral',
+          temp: 'Warm-Neutral',
+          value: 'Medium',
+          chroma: 'High / Vivid',
+          desc: 'Clear, radiant, and energetic hues with crisp contrast. Bright Spring shines in vibrant coral, clear turquoise, and sunny yellow.',
+          metals: 'Shiny yellow gold, bright rose gold, clear coral & poppy lips.',
+          swatches: [
+            { name: 'Coral Red', hex: '#FF5E5B' },
+            { name: 'Clear Aqua', hex: '#2EC4B6' },
+            { name: 'Warm Yellow', hex: '#FFD166' },
+            { name: 'Bright Kelly', hex: '#38B000' },
+            { name: 'Vibrant Peach', hex: '#FF8C69' },
+            { name: 'Electric Blue', hex: '#267DFF' },
+            { name: 'Warm Ivory', hex: '#FAF3E0' },
+            { name: 'Hot Flamingo', hex: '#F7567C' },
+          ]
+        },
+        {
+          id: 'true-spring',
+          name: 'True Spring',
+          badge: 'Warm',
+          temp: 'Strictly Warm',
+          value: 'Light–Medium',
+          chroma: 'Clear / Fresh',
+          desc: 'Golden, sunlit warmth reminiscent of a blooming meadow. Avoid cool or muted ash tones; opt for golden greens and apricot.',
+          metals: 'Warm yellow gold, peach blush, warm coral-red lipstick.',
+          swatches: [
+            { name: 'Apricot', hex: '#F4A261' },
+            { name: 'Grass Green', hex: '#6A994E' },
+            { name: 'Golden Yellow', hex: '#E9C46A' },
+            { name: 'Warm Coral', hex: '#E76F51' },
+            { name: 'Turquoise', hex: '#3D999E' },
+            { name: 'Camel', hex: '#C69C6D' },
+            { name: 'Cream', hex: '#F6EED9' },
+            { name: 'Periwinkle', hex: '#7B92CE' },
+          ]
+        },
+        {
+          id: 'light-spring',
+          name: 'Light Spring',
+          badge: 'Warm-Light',
+          temp: 'Warm-Neutral',
+          value: 'Light / Airy',
+          chroma: 'Medium-Light',
+          desc: 'Delicate, sunlit pastels with a soft golden glow. Light Spring avoids heavy black or deep dark shades in favor of airy tints.',
+          metals: 'Brushed light gold, champagne, soft peach & sheer pink gloss.',
+          swatches: [
+            { name: 'Buttercream', hex: '#FBE8A6' },
+            { name: 'Peach Pink', hex: '#F8B195' },
+            { name: 'Mint Leaf', hex: '#A8E6CF' },
+            { name: 'Soft Aqua', hex: '#88D8D0' },
+            { name: 'Light Coral', hex: '#F69489' },
+            { name: 'Warm Lavender', hex: '#C8B6E2' },
+            { name: 'Sandstone', hex: '#DEC8AF' },
+            { name: 'Warm White', hex: '#FFFBF0' },
+          ]
+        }
+      ],
+      Summer: [
+        {
+          id: 'light-summer',
+          name: 'Light Summer',
+          badge: 'Cool-Light',
+          temp: 'Cool-Neutral',
+          value: 'Light',
+          chroma: 'Soft / Delicate',
+          desc: 'Airy, cool-toned pastels reminiscent of sea mist and morning skies. Low contrast with soft, gentle harmony.',
+          metals: 'Silver, white gold, rose pink blush, cool berry-sheer lips.',
+          swatches: [
+            { name: 'Powder Blue', hex: '#A9C8E2' },
+            { name: 'Soft Rose', hex: '#E2A6B6' },
+            { name: 'Seafoam', hex: '#A6D1C8' },
+            { name: 'Lilac Mist', hex: '#C7B8DA' },
+            { name: 'Cool Lemon', hex: '#ECEAB9' },
+            { name: 'Dove Gray', hex: '#C2C6CE' },
+            { name: 'Raspberry Pink', hex: '#D67D9A' },
+            { name: 'Soft White', hex: '#F5F7FA' },
+          ]
+        },
+        {
+          id: 'true-summer',
+          name: 'True Summer',
+          badge: 'Cool',
+          temp: 'Strictly Cool',
+          value: 'Medium',
+          chroma: 'Cool / Muted',
+          desc: 'Pure cool serenity with blue-based undertones. True Summer radiates elegance in slate blue, rosewood, and soft plum.',
+          metals: 'Sterling silver, platinum, cool mauve blush & rosewood lips.',
+          swatches: [
+            { name: 'Slate Blue', hex: '#6B88A8' },
+            { name: 'Dusty Rose', hex: '#C28B9A' },
+            { name: 'Soft Plum', hex: '#8E6C88' },
+            { name: 'Spruce Green', hex: '#5D8C85' },
+            { name: 'Steel Gray', hex: '#8F9AA6' },
+            { name: 'Cool Berry', hex: '#A84E70' },
+            { name: 'Icy Lavender', hex: '#B4B1D3' },
+            { name: 'Off White', hex: '#F0F2F5' },
+          ]
+        },
+        {
+          id: 'soft-summer',
+          name: 'Soft Summer',
+          badge: 'Cool-Muted',
+          temp: 'Cool-Neutral',
+          value: 'Medium',
+          chroma: 'Low / Muted',
+          desc: 'Smoky, muted, and effortlessly refined. Soft Summer harmonizes with gentle desaturated shades of sage, cocoa, and mauve.',
+          metals: 'Brushed silver, pewter, antique rose gold, muted mauve lips.',
+          swatches: [
+            { name: 'Muted Sage', hex: '#8FA395' },
+            { name: 'Dusty Mauve', hex: '#A6838D' },
+            { name: 'Denim Blue', hex: '#6C8094' },
+            { name: 'Rose Taupe', hex: '#9E8582' },
+            { name: 'Soft Teal', hex: '#64888C' },
+            { name: 'Cocoa Gray', hex: '#7A6F6E' },
+            { name: 'Heather', hex: '#9E97B0' },
+            { name: 'Soft Ivory', hex: '#EBEAE6' },
+          ]
+        }
+      ],
+      Autumn: [
+        {
+          id: 'soft-autumn',
+          name: 'Soft Autumn',
+          badge: 'Warm-Muted',
+          temp: 'Warm-Neutral',
+          value: 'Medium',
+          chroma: 'Low / Earthy',
+          desc: 'Velvety, sun-faded warmth with soft contrast. Think dried herbs, warm sandstone, soft peach, and muted olive.',
+          metals: 'Brushed gold, antique brass, warm nude-terracotta lips.',
+          swatches: [
+            { name: 'Soft Olive', hex: '#8C8F66' },
+            { name: 'Muted Terracotta', hex: '#B97A66' },
+            { name: 'Warm Taupe', hex: '#A6907C' },
+            { name: 'Sage Mist', hex: '#9AA892' },
+            { name: 'Dusty Peach', hex: '#D9A08B' },
+            { name: 'Soft Teal', hex: '#5D807C' },
+            { name: 'Warm Camel', hex: '#C2A37E' },
+            { name: 'Oatmeal', hex: '#E6DCC8' },
+          ]
+        },
+        {
+          id: 'true-autumn',
+          name: 'True Autumn',
+          badge: 'Warm',
+          temp: 'Strictly Warm',
+          value: 'Medium–Deep',
+          chroma: 'Rich / Earthy',
+          desc: 'Golden harvest richness brimming with spice tones. True Autumn comes alive in rust, mustard, forest green, and bronze.',
+          metals: 'Burnished yellow gold, copper, bronze, brick-red & cinnamon lips.',
+          swatches: [
+            { name: 'Rust', hex: '#B54E2F' },
+            { name: 'Mustard Gold', hex: '#C89B2D' },
+            { name: 'Moss Green', hex: '#5E6E3B' },
+            { name: 'Burnt Sienna', hex: '#A05232' },
+            { name: 'Deep Teal', hex: '#2D666A' },
+            { name: 'Pumpkin', hex: '#D46B2E' },
+            { name: 'Espresso', hex: '#593A27' },
+            { name: 'Warm Cream', hex: '#F2E5C9' },
+          ]
+        },
+        {
+          id: 'deep-autumn',
+          name: 'Deep Autumn',
+          badge: 'Warm-Deep',
+          temp: 'Warm-Neutral',
+          value: 'Deep / Rich',
+          chroma: 'Rich / Saturated',
+          desc: 'Luxurious, velvety depth with a hint of warmth. Deep Autumn commands attention in mahogany, forest pine, and burnt gold.',
+          metals: 'Antique gold, dark bronze, deep berry-brown & rust lips.',
+          swatches: [
+            { name: 'Mahogany', hex: '#632B24' },
+            { name: 'Forest Pine', hex: '#264639' },
+            { name: 'Dark Teal', hex: '#1B525A' },
+            { name: 'Spiced Wine', hex: '#7A2A34' },
+            { name: 'Burnished Gold', hex: '#B0852C' },
+            { name: 'Dark Chocolate', hex: '#3D261C' },
+            { name: 'Terracotta Red', hex: '#9E3E2E' },
+            { name: 'Dark Olive', hex: '#484A2C' },
+          ]
+        }
+      ],
+      Winter: [
+        {
+          id: 'deep-winter',
+          name: 'Deep Winter',
+          badge: 'Cool-Deep',
+          temp: 'Cool-Neutral',
+          value: 'Deep',
+          chroma: 'High / Bold',
+          desc: 'High-contrast intensity anchored by cool depths. Deep Winter glows in pure black, burgundy, emerald, and crisp optic white.',
+          metals: 'Silver, platinum, dark gunmetal, deep plum & cherry lips.',
+          swatches: [
+            { name: 'Black Cherry', hex: '#541A2E' },
+            { name: 'Deep Emerald', hex: '#0F5243' },
+            { name: 'Midnight Navy', hex: '#162447' },
+            { name: 'Charcoal', hex: '#2A2D34' },
+            { name: 'Ruby Wine', hex: '#8A1C33' },
+            { name: 'Deep Plum', hex: '#482047' },
+            { name: 'Icy Gray', hex: '#CED4DA' },
+            { name: 'Pure Black', hex: '#111111' },
+          ]
+        },
+        {
+          id: 'true-winter',
+          name: 'True Winter',
+          badge: 'Cool',
+          temp: 'Strictly Cool',
+          value: 'High Contrast',
+          chroma: 'Pure / Crisp',
+          desc: 'Unmistakably cool, crisp, and razor-sharp. True Winter dazzles in sapphire, true red, emerald, and stark snowy white.',
+          metals: 'Polished silver, white gold, blue-based true red & fuchsia lips.',
+          swatches: [
+            { name: 'Sapphire Blue', hex: '#1D4ED8' },
+            { name: 'True Red', hex: '#C8102E' },
+            { name: 'Emerald', hex: '#007A5E' },
+            { name: 'Royal Purple', hex: '#5B21B6' },
+            { name: 'Icy Pink', hex: '#F4C2D7' },
+            { name: 'Cool Magenta', hex: '#C0267D' },
+            { name: 'Optic White', hex: '#FFFFFF' },
+            { name: 'Jet Black', hex: '#0A0A0A' },
+          ]
+        },
+        {
+          id: 'bright-winter',
+          name: 'Bright Winter',
+          badge: 'Cool-Vivid',
+          temp: 'Cool-Neutral',
+          value: 'High Contrast',
+          chroma: 'Highest / Electric',
+          desc: 'Electric, jewel-like clarity with dramatic brilliance. Bright Winter rocks cobalt, hot pink, icy lemon, and pure black.',
+          metals: 'High-shine platinum & chrome, vivid magenta & berry-red lips.',
+          swatches: [
+            { name: 'Electric Cobalt', hex: '#0047FF' },
+            { name: 'Hot Fuchsia', hex: '#E6007E' },
+            { name: 'Vibrant Emerald', hex: '#00A878' },
+            { name: 'Icy Cyan', hex: '#00D2FF' },
+            { name: 'Scarlet Red', hex: '#E61C3B' },
+            { name: 'Bright Violet', hex: '#7B2CBF' },
+            { name: 'Crisp White', hex: '#FAFAFA' },
+            { name: 'Pure Black', hex: '#080808' },
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      drapeMode: 'collar', // 'collar' | 'frame' | 'split'
+      sourceMode: 'silhouette', // 'webcam' | 'photo' | 'silhouette'
+      currentColor: '#C97B63',
+      currentColorName: 'Terracotta',
+      currentMetallic: null,
+      splitLeft: { hex: '#D4AF37', name: 'Yellow Gold (18k)', metallic: METALLIC_SWATCHES[0] },
+      splitRight: { hex: '#C0C5CE', name: 'Sterling Silver', metallic: METALLIC_SWATCHES[3] },
+      editingSplitSide: 'left',
+      drapeHeight: 36,
+      selectedSeason: 'Spring',
+      selectedSubSeasonId: 'bright-spring',
+      hairOverlayEnabled: false,
+      hairCategory: 'Naturals',
+      hairColor: HAIR_SWATCHES.Naturals[1], // Espresso Brown
+      hairOpacity: 0.85,
+      hairCrownY: 400,
+      snapshots: [],
+      stream: null,
+    };
+
+    // =========================================================================
+    // DOM ELEMENTS (All properly declared)
+    // =========================================================================
+    const webcamVideo = document.getElementById('webcam-video');
+    const uploadedPhoto = document.getElementById('uploaded-photo');
+    const fallbackStage = document.getElementById('fallback-stage');
+    const enableWebcamBtn = document.getElementById('enable-webcam-btn');
+    const photoUploadInput = document.getElementById('photo-upload-input');
+    const toggleSourceBtn = document.getElementById('toggle-source-btn');
+    const toggleSourceLabel = document.getElementById('toggle-source-label');
+
+    const drapeCollar = document.getElementById('drape-collar');
+    const collarPath = document.getElementById('collar-path');
+    const drapeFrame = document.getElementById('drape-frame');
+    const drapeSplit = document.getElementById('drape-split');
+    const splitLeftPath = document.getElementById('split-left-path');
+    const splitRightPath = document.getElementById('split-right-path');
+    const splitLeftLabel = document.getElementById('split-left-label');
+    const splitRightLabel = document.getElementById('split-right-label');
+
+    const drapeHair = document.getElementById('drape-hair');
+    const hairOverlayGrad = document.getElementById('hairOverlayGrad');
+    const hairMaskInner = document.getElementById('hair-mask-inner');
+    const activeHairBadge = document.getElementById('active-hair-badge');
+    const hairBadgeDot = document.getElementById('hair-badge-dot');
+    const hairBadgeName = document.getElementById('hair-badge-name');
+    const toggleHairOverlayBtn = document.getElementById('toggle-hair-overlay-btn');
+    const toggleHairLabel = document.getElementById('toggle-hair-label');
+    const hairLabToggleBtn = document.getElementById('hair-lab-toggle-btn');
+    const hairOpacitySlider = document.getElementById('hair-opacity-slider');
+    const hairOpacityVal = document.getElementById('hair-opacity-val');
+    const hairCrownSlider = document.getElementById('hair-crown-slider');
+    const hairCrownVal = document.getElementById('hair-crown-val');
+
+    const activeSwatchBadge = document.getElementById('active-swatch-badge');
+    const badgeDot = document.getElementById('badge-dot');
+    const badgeName = document.getElementById('badge-name');
+    const badgeHex = document.getElementById('badge-hex');
+
+    const drapeHeightSlider = document.getElementById('drape-height-slider');
+    const drapeHeightVal = document.getElementById('drape-height-val');
+    const splitSideControls = document.getElementById('split-side-controls');
+    const editLeftBtn = document.getElementById('edit-left-btn');
+    const editRightBtn = document.getElementById('edit-right-btn');
+
+    const neutralToggle = document.getElementById('neutral-toggle');
+    const captureBtn = document.getElementById('capture-btn');
+    const snapshotGrid = document.getElementById('snapshot-grid');
+    const snapshotCount = document.getElementById('snapshot-count');
+    const downloadGridBtn = document.getElementById('download-grid-btn');
+    const clearSnapshotsBtn = document.getElementById('clear-snapshots-btn');
+
+    const customColorInput = document.getElementById('custom-color-input');
+    const customColorPreview = document.getElementById('custom-color-preview');
+    const customHexText = document.getElementById('custom-hex-text');
+    const applyCustomBtn = document.getElementById('apply-custom-btn');
+
+    const toastEl = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+    let toastTimer = null;
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toastEl.classList.remove('opacity-0', '-translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+        toastEl.classList.add('opacity-0', '-translate-y-2');
+      }, 2600);
+    }
+
+    function updateGradientStops(prefix, stops) {
+      stops.forEach((color, idx) => {
+        const el = document.getElementById(`${prefix}-stop-${idx}`);
+        if (el) el.setAttribute('stop-color', color);
+      });
+    }
+
+    function applyColor(hex, name = hex.toUpperCase(), metallicObj = null) {
+      if (state.drapeMode === 'split') {
+        if (state.editingSplitSide === 'left') {
+          state.splitLeft = { hex, name, metallic: metallicObj };
+          if (metallicObj) {
+            updateGradientStops('sl', metallicObj.stops.slice(0, 4));
+            splitLeftPath.setAttribute('fill', 'url(#splitLeftMetallic)');
+          } else {
+            splitLeftPath.setAttribute('fill', hex);
+          }
+          splitLeftLabel.textContent = name;
+        } else {
+          state.splitRight = { hex, name, metallic: metallicObj };
+          if (metallicObj) {
+            updateGradientStops('sr', metallicObj.stops.slice(0, 4));
+            splitRightPath.setAttribute('fill', 'url(#splitRightMetallic)');
+          } else {
+            splitRightPath.setAttribute('fill', hex);
+          }
+          splitRightLabel.textContent = name;
+        }
+      } else {
+        state.currentColor = hex;
+        state.currentColorName = name;
+        state.currentMetallic = metallicObj;
+        if (metallicObj) {
+          updateGradientStops('cm', metallicObj.stops);
+          collarPath.setAttribute('fill', 'url(#collarMetallicGrad)');
+          drapeFrame.style.borderColor = hex;
+          badgeDot.style.background = `linear-gradient(135deg, ${metallicObj.stops[0]}, ${metallicObj.stops[1]}, ${metallicObj.stops[3]})`;
+        } else {
+          collarPath.setAttribute('fill', hex);
+          drapeFrame.style.borderColor = hex;
+          badgeDot.style.background = hex;
+        }
+        badgeName.textContent = name;
+        badgeHex.textContent = hex.toUpperCase();
+      }
+      customColorInput.value = hex;
+      customColorPreview.style.backgroundColor = hex;
+      customHexText.value = hex.toUpperCase();
+    }
+
+    function toggleHairOverlay(forceState) {
+      state.hairOverlayEnabled = typeof forceState === 'boolean' ? forceState : !state.hairOverlayEnabled;
+      drapeHair.classList.toggle('hidden', !state.hairOverlayEnabled);
+      activeHairBadge.classList.toggle('hidden', !state.hairOverlayEnabled);
+      toggleHairLabel.textContent = state.hairOverlayEnabled ? 'Hair Drape: On' : 'Hair Drape: Off';
+      hairLabToggleBtn.textContent = state.hairOverlayEnabled ? 'Disable Overlay' : 'Enable Overlay';
+      toggleHairOverlayBtn.classList.toggle('bg-charcoal', state.hairOverlayEnabled);
+      toggleHairOverlayBtn.classList.toggle('text-white', state.hairOverlayEnabled);
+      toggleHairOverlayBtn.classList.toggle('border-charcoal', state.hairOverlayEnabled);
+    }
+
+    function applyHairColor(swatch) {
+      state.hairColor = swatch;
+      const stops = hairOverlayGrad.querySelectorAll('stop');
+      if (stops.length >= 3) {
+        stops[0].setAttribute('stop-color', swatch.hex);
+        stops[1].setAttribute('stop-color', swatch.highlight || swatch.hex);
+        stops[2].setAttribute('stop-color', swatch.hex);
+      }
+      hairBadgeDot.style.backgroundColor = swatch.hex;
+      hairBadgeName.textContent = swatch.name;
+      if (!state.hairOverlayEnabled) {
+        toggleHairOverlay(true);
+      }
+    }
+
+    function setDrapeMode(mode) {
+      state.drapeMode = mode;
+      document.querySelectorAll('.drape-mode-btn').forEach(btn => {
+        const isActive = btn.dataset.mode === mode;
+        btn.classList.toggle('active', isActive);
+        btn.classList.toggle('bg-charcoal', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('text-mutedInk', !isActive);
+      });
+
+      drapeCollar.classList.toggle('hidden', mode !== 'collar');
+      drapeFrame.classList.toggle('hidden', mode !== 'frame');
+      drapeSplit.classList.toggle('hidden', mode !== 'split');
+      activeSwatchBadge.classList.toggle('hidden', mode === 'split');
+      splitSideControls.classList.toggle('hidden', mode !== 'split');
+      splitSideControls.classList.toggle('flex', mode === 'split');
+
+      if (mode === 'split') {
+        if (state.splitLeft.metallic) {
+          updateGradientStops('sl', state.splitLeft.metallic.stops.slice(0, 4));
+          splitLeftPath.setAttribute('fill', 'url(#splitLeftMetallic)');
+        } else {
+          splitLeftPath.setAttribute('fill', state.splitLeft.hex);
+        }
+        if (state.splitRight.metallic) {
+          updateGradientStops('sr', state.splitRight.metallic.stops.slice(0, 4));
+          splitRightPath.setAttribute('fill', 'url(#splitRightMetallic)');
+        } else {
+          splitRightPath.setAttribute('fill', state.splitRight.hex);
+        }
+        splitLeftLabel.textContent = state.splitLeft.name;
+        splitRightLabel.textContent = state.splitRight.name;
+      }
+    }
+
+    function setSourceMode(mode) {
+      state.sourceMode = mode;
+      webcamVideo.classList.toggle('hidden', mode !== 'webcam');
+      uploadedPhoto.classList.toggle('hidden', mode !== 'photo');
+      fallbackStage.classList.toggle('hidden', mode !== 'silhouette');
+
+      if (mode === 'silhouette') {
+        toggleSourceBtn.classList.add('hidden');
+      } else {
+        toggleSourceBtn.classList.remove('hidden');
+        toggleSourceLabel.textContent = 'Switch to Silhouette';
+      }
+    }
+
+    // =========================================================================
+    // WEBCAM & PHOTO UPLOAD (Safe for file://, HTTP, HTTPS & Denied Permissions)
+    // =========================================================================
+    async function startWebcam() {
+      try {
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          throw new Error('Webcam requires HTTPS or localhost');
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Webcam API not supported in this browser');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false
+        });
+        state.stream = stream;
+        webcamVideo.srcObject = stream;
+        await webcamVideo.play();
+        setSourceMode('webcam');
+        showToast('Live webcam mirror active');
+      } catch (err) {
+        const msg = err && err.name === 'NotAllowedError'
+          ? 'Camera permission denied — use Upload Photo or Silhouette'
+          : 'Camera unavailable (needs HTTPS/permission) — use Upload Photo';
+        showToast(msg);
+        setSourceMode('silhouette');
+      }
+    }
+
+    function stopWebcam() {
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+        state.stream = null;
+      }
+    }
+
+    enableWebcamBtn.addEventListener('click', startWebcam);
+
+    photoUploadInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        stopWebcam();
+        uploadedPhoto.src = ev.target.result;
+        setSourceMode('photo');
+        showToast('Portrait photo loaded');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    toggleSourceBtn.addEventListener('click', () => {
+      stopWebcam();
+      setSourceMode('silhouette');
+    });
+
+    // =========================================================================
+    // RENDER PALETTES
+    // =========================================================================
+    function createSwatchButton(swatch) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'group flex flex-col gap-1.5 text-left focus:outline-none';
+      btn.innerHTML = `
+        <div class="w-full h-11 rounded-xl border border-black/10 shadow-sm transition-transform duration-200 group-hover:scale-[1.04] group-active:scale-95" style="background-color: ${swatch.hex};"></div>
+        <div class="leading-tight px-0.5">
+          <div class="text-[11px] font-medium truncate">${swatch.name}</div>
+          <div class="text-[9px] font-mono text-mutedInk studio-muted uppercase">${swatch.hex}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => applyColor(swatch.hex, swatch.name, null));
+      return btn;
+    }
+
+    function renderUndertoneGrids() {
+      const warmGrid = document.getElementById('undertone-warm-grid');
+      const coolGrid = document.getElementById('undertone-cool-grid');
+      warmGrid.innerHTML = '';
+      coolGrid.innerHTML = '';
+      UNDERTONE_SWATCHES.warm.forEach(s => warmGrid.appendChild(createSwatchButton(s)));
+      UNDERTONE_SWATCHES.cool.forEach(s => coolGrid.appendChild(createSwatchButton(s)));
+    }
+
+    function renderMetallicGrid() {
+      const grid = document.getElementById('metallic-swatch-grid');
+      grid.innerHTML = '';
+      METALLIC_SWATCHES.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'group flex flex-col gap-1.5 text-left focus:outline-none';
+        const grad = `linear-gradient(135deg, ${m.stops[0]} 0%, ${m.stops[1]} 32%, ${m.stops[2]} 55%, ${m.stops[3]} 78%, ${m.stops[4]} 100%)`;
+        btn.innerHTML = `
+          <div class="w-full h-11 rounded-xl border border-black/15 shadow-sm transition-transform duration-200 group-hover:scale-[1.04] group-active:scale-95" style="background: ${grad};"></div>
+          <div class="leading-tight px-0.5">
+            <div class="text-[11px] font-medium truncate">${m.name}</div>
+            <div class="text-[9px] font-mono text-mutedInk studio-muted uppercase">Metallic</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          applyColor(m.hex, m.name, m);
+          showToast(`Draped ${m.name} finish`);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderHairGrid(catKey) {
+      state.hairCategory = catKey;
+      const grid = document.getElementById('hair-swatch-grid');
+      grid.innerHTML = '';
+      HAIR_SWATCHES[catKey].forEach(h => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'group flex flex-col gap-1.5 text-left focus:outline-none';
+        const grad = `linear-gradient(135deg, ${h.highlight} 0%, ${h.hex} 65%)`;
+        btn.innerHTML = `
+          <div class="w-full h-11 rounded-xl border border-black/15 shadow-sm transition-transform duration-200 group-hover:scale-[1.04] group-active:scale-95" style="background: ${grad};"></div>
+          <div class="leading-tight px-0.5">
+            <div class="text-[11px] font-medium truncate">${h.name}</div>
+            <div class="text-[9px] font-mono text-mutedInk studio-muted uppercase">${h.hex}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          applyHairColor(h);
+          showToast(`Hair overlay: ${h.name}`);
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderSubSeasons(seasonKey) {
+      state.selectedSeason = seasonKey;
+      const subSeasons = SEASONS_DATA[seasonKey];
+      const pillsContainer = document.getElementById('subseason-pills');
+      pillsContainer.innerHTML = '';
+
+      if (!subSeasons.some(s => s.id === state.selectedSubSeasonId)) {
+        state.selectedSubSeasonId = subSeasons[0].id;
+      }
+
+      subSeasons.forEach(sub => {
+        const isActive = sub.id === state.selectedSubSeasonId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+          isActive
+            ? 'bg-charcoal text-white border-charcoal'
+            : 'bg-white/70 border-hairline text-mutedInk hover:text-charcoal studio-pill'
+        }`;
+        btn.textContent = sub.name;
+        btn.addEventListener('click', () => {
+          state.selectedSubSeasonId = sub.id;
+          renderSubSeasons(seasonKey);
+        });
+        pillsContainer.appendChild(btn);
+      });
+
+      const activeSub = subSeasons.find(s => s.id === state.selectedSubSeasonId) || subSeasons[0];
+      document.getElementById('subseason-title').textContent = activeSub.name;
+      document.getElementById('subseason-badge').textContent = activeSub.badge;
+      document.getElementById('subseason-desc').textContent = activeSub.desc;
+      document.getElementById('dim-temp').textContent = activeSub.temp;
+      document.getElementById('dim-value').textContent = activeSub.value;
+      document.getElementById('dim-chroma').textContent = activeSub.chroma;
+      document.getElementById('subseason-metals').textContent = activeSub.metals;
+
+      const swatchGrid = document.getElementById('season-swatch-grid');
+      swatchGrid.innerHTML = '';
+      activeSub.swatches.forEach(s => swatchGrid.appendChild(createSwatchButton(s)));
+    }
+
+    // =========================================================================
+    // SNAPSHOT CAPTURE & PNG COMPARISON GRID EXPORT
+    // =========================================================================
+    function renderSnapshots() {
+      snapshotGrid.innerHTML = '';
+      snapshotCount.textContent = `(${state.snapshots.length}/4)`;
+      downloadGridBtn.disabled = state.snapshots.length === 0;
+      clearSnapshotsBtn.classList.toggle('hidden', state.snapshots.length === 0);
+
+      for (let i = 0; i < 4; i++) {
+        const snap = state.snapshots[i];
+        const card = document.createElement('div');
+        card.className = 'relative aspect-[4/4.5] rounded-xl overflow-hidden border border-hairline bg-alabaster/70 flex items-center justify-center';
+        if (snap) {
+          card.innerHTML = `
+            <img src="${snap.dataUrl}" alt="${snap.label}" class="w-full h-full object-cover" />
+            <div class="absolute bottom-1.5 inset-x-1.5 bg-black/55 backdrop-blur-sm text-white text-[9px] px-2 py-1 rounded-lg flex items-center justify-between gap-1">
+              <span class="truncate font-medium">${snap.label}</span>
+              <span class="w-2.5 h-2.5 rounded-full flex-shrink-0 border border-white/60" style="background-color: ${snap.hex}"></span>
+            </div>
+            <button type="button" data-remove="${i}" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/50 hover:bg-black text-white flex items-center justify-center text-[10px] transition-colors" title="Remove">
+              ✕
+            </button>
+          `;
+          card.querySelector('[data-remove]').addEventListener('click', () => {
+            state.snapshots.splice(i, 1);
+            renderSnapshots();
+          });
+        } else {
+          card.innerHTML = `<span class="text-[10px] text-mutedInk/70 studio-muted">Slot ${i + 1}</span>`;
+        }
+        snapshotGrid.appendChild(card);
+      }
+    }
+
+    function drawCover(ctx, img, x, y, w, h) {
+      const iw = img.videoWidth || img.naturalWidth;
+      const ih = img.videoHeight || img.naturalHeight;
+      if (!iw || !ih) return;
+      const r = Math.max(w / iw, h / ih);
+      const nw = iw * r;
+      const nh = ih * r;
+      const cx = (w - nw) / 2;
+      const cy = (h - nh) / 2;
+      ctx.drawImage(img, x + cx, y + cy, nw, nh);
+    }
+
+    function captureSnapshot() {
+      if (state.snapshots.length >= 4) {
+        showToast('Maximum 4 snapshots reached — clear one to capture again');
+        return;
+      }
+
+      const canvas = document.getElementById('capture-canvas');
+      const W = 480;
+      const H = 540;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Background & Source
+      ctx.fillStyle = '#D8D4CD';
+      ctx.fillRect(0, 0, W, H);
+
+      if (state.sourceMode === 'webcam' && webcamVideo.readyState >= 2) {
+        ctx.save();
+        ctx.translate(W, 0);
+        ctx.scale(-1, 1);
+        drawCover(ctx, webcamVideo, 0, 0, W, H);
+        ctx.restore();
+      } else if (state.sourceMode === 'photo' && uploadedPhoto.complete && uploadedPhoto.naturalWidth > 0) {
+        drawCover(ctx, uploadedPhoto, 0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#DDD8D0');
+        grad.addColorStop(1, '#C8C2B8');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(W / 2, H * 0.39, 150, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2B231F';
+        ctx.beginPath();
+        ctx.ellipse(W / 2, H * 0.42, 108, 128, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#D9B69E';
+        ctx.fillRect(W / 2 - 36, H * 0.52, 72, 110);
+        ctx.beginPath();
+        ctx.ellipse(W / 2, H * 0.85, 165, 115, 0, Math.PI, 0);
+        ctx.lineTo(W / 2 + 165, H);
+        ctx.lineTo(W / 2 - 165, H);
+        ctx.fill();
+
+        ctx.fillStyle = '#E4C4AE';
+        ctx.beginPath();
+        ctx.ellipse(W / 2, H * 0.4, 76, 98, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 1.5. Hair Color Drape Overlay
+      if (state.hairOverlayEnabled) {
+        ctx.save();
+        ctx.globalAlpha = state.hairOpacity;
+        const crownRatio = state.hairCrownY / 1000;
+        const hairGrad = ctx.createLinearGradient(0, 0, W, H * 0.72);
+        hairGrad.addColorStop(0, state.hairColor.hex);
+        hairGrad.addColorStop(0.5, state.hairColor.highlight || state.hairColor.hex);
+        hairGrad.addColorStop(1, state.hairColor.hex);
+        ctx.fillStyle = hairGrad;
+        ctx.filter = 'blur(12px)';
+        ctx.beginPath();
+        ctx.rect(0, 0, W, H * 0.72);
+        ctx.ellipse(W / 2, H * crownRatio, W * 0.235, H * 0.275, 0, 0, Math.PI * 2);
+        ctx.fill('evenodd');
+        ctx.restore();
+      }
+
+      // 2. Drape Overlay
+      const drapeH = H * (state.drapeHeight / 100);
+      const drapeY = H - drapeH;
+
+      if (state.drapeMode === 'collar') {
+        ctx.save();
+        if (state.currentMetallic) {
+          const mg = ctx.createLinearGradient(0, drapeY, W, H);
+          state.currentMetallic.stops.forEach((c, idx) => mg.addColorStop(idx / (state.currentMetallic.stops.length - 1), c));
+          ctx.fillStyle = mg;
+        } else {
+          ctx.fillStyle = state.currentColor;
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, drapeY + drapeH * 0.1);
+        ctx.bezierCurveTo(W * 0.16, drapeY + drapeH * 0.04, W * 0.31, drapeY + drapeH * 0.02, W * 0.355, drapeY);
+        ctx.bezierCurveTo(W * 0.375, drapeY + drapeH * 0.39, W * 0.625, drapeY + drapeH * 0.39, W * 0.645, drapeY);
+        ctx.bezierCurveTo(W * 0.69, drapeY + drapeH * 0.02, W * 0.84, drapeY + drapeH * 0.04, W, drapeY + drapeH * 0.1);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (state.drapeMode === 'frame') {
+        ctx.strokeStyle = state.currentColor;
+        ctx.lineWidth = 72;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+      } else if (state.drapeMode === 'split') {
+        if (state.splitLeft.metallic) {
+          const lg = ctx.createLinearGradient(0, drapeY, W / 2, H);
+          state.splitLeft.metallic.stops.slice(0, 4).forEach((c, idx) => lg.addColorStop(idx / 3, c));
+          ctx.fillStyle = lg;
+        } else {
+          ctx.fillStyle = state.splitLeft.hex;
+        }
+        ctx.fillRect(0, drapeY + drapeH * 0.1, W / 2, drapeH);
+
+        if (state.splitRight.metallic) {
+          const rg = ctx.createLinearGradient(W / 2, drapeY, W, H);
+          state.splitRight.metallic.stops.slice(0, 4).forEach((c, idx) => rg.addColorStop(idx / 3, c));
+          ctx.fillStyle = rg;
+        } else {
+          ctx.fillStyle = state.splitRight.hex;
+        }
+        ctx.fillRect(W / 2, drapeY + drapeH * 0.1, W / 2, drapeH);
+
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.fillRect(W / 2 - 1, drapeY + drapeH * 0.1, 2, drapeH);
+      }
+
+      let label = state.drapeMode === 'split'
+        ? `${state.splitLeft.name} / ${state.splitRight.name}`
+        : state.currentColorName;
+      if (state.hairOverlayEnabled) {
+        label = `${label} + ${state.hairColor.name}`;
+      }
+      const hex = state.drapeMode === 'split' ? state.splitLeft.hex : state.currentColor;
+
+      state.snapshots.push({
+        dataUrl: canvas.toDataURL('image/png'),
+        label,
+        hex
+      });
+      renderSnapshots();
+      showToast(`Captured: ${label}`);
+    }
+
+    async function downloadComparisonGrid() {
+      if (state.snapshots.length === 0) return;
+      const cols = state.snapshots.length === 1 ? 1 : 2;
+      const rows = Math.ceil(state.snapshots.length / cols);
+      const cellW = 480;
+      const cellH = 540;
+      const pad = 24;
+      const headerH = 72;
+
+      const out = document.createElement('canvas');
+      out.width = cols * cellW + (cols + 1) * pad;
+      out.height = headerH + rows * cellH + (rows + 1) * pad;
+      const ctx = out.getContext('2d');
+
+      ctx.fillStyle = '#F9F8F6';
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.fillStyle = '#222120';
+      ctx.font = '500 28px Georgia, serif';
+      ctx.fillText('Chroma Mirror — Color Analysis Comparison', pad, 48);
+
+      for (let i = 0; i < state.snapshots.length; i++) {
+        const snap = state.snapshots[i];
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = pad + col * (cellW + pad);
+        const y = headerH + pad + row * (cellH + pad);
+
+        const img = new Image();
+        img.src = snap.dataUrl;
+        await new Promise(resolve => { img.onload = resolve; });
+        ctx.drawImage(img, x, y, cellW, cellH);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.62)';
+        ctx.fillRect(x, y + cellH - 42, cellW, 42);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '500 16px Inter, sans-serif';
+        ctx.fillText(`${snap.label}  (${snap.hex.toUpperCase()})`, x + 16, y + cellH - 16);
+      }
+
+      const link = document.createElement('a');
+      link.download = `chroma-mirror-comparison-${Date.now()}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      showToast('Comparison grid downloaded as PNG');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.drape-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => setDrapeMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('.season-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.season-tab').forEach(t => {
+          t.classList.remove('active', 'bg-charcoal', 'text-white');
+          t.classList.add('text-mutedInk');
+        });
+        tab.classList.add('active', 'bg-charcoal', 'text-white');
+        tab.classList.remove('text-mutedInk');
+        renderSubSeasons(tab.dataset.season);
+      });
+    });
+
+    drapeHeightSlider.addEventListener('input', (e) => {
+      const val = e.target.value;
+      state.drapeHeight = Number(val);
+      drapeCollar.style.height = `${val}%`;
+      drapeSplit.style.height = `${val}%`;
+      drapeHeightVal.textContent = `${val}%`;
+    });
+
+    editLeftBtn.addEventListener('click', () => {
+      state.editingSplitSide = 'left';
+      editLeftBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-charcoal text-white';
+      editRightBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium border border-hairline text-mutedInk';
+    });
+
+    editRightBtn.addEventListener('click', () => {
+      state.editingSplitSide = 'right';
+      editRightBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium bg-charcoal text-white';
+      editLeftBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium border border-hairline text-mutedInk';
+    });
+
+    document.getElementById('quick-split-undertone').addEventListener('click', () => {
+      state.splitLeft = { hex: '#D4AF37', name: 'Yellow Gold (18k)', metallic: METALLIC_SWATCHES[0] };
+      state.splitRight = { hex: '#C0C5CE', name: 'Sterling Silver', metallic: METALLIC_SWATCHES[3] };
+      setDrapeMode('split');
+      showToast('Comparing Yellow Gold (Left) vs. Sterling Silver (Right)');
+    });
+
+    document.getElementById('split-gold-silver').addEventListener('click', () => {
+      state.splitLeft = { hex: '#D4AF37', name: 'Yellow Gold (18k)', metallic: METALLIC_SWATCHES[0] };
+      state.splitRight = { hex: '#C0C5CE', name: 'Sterling Silver', metallic: METALLIC_SWATCHES[3] };
+      setDrapeMode('split');
+      showToast('Gold vs. Silver metallic split active');
+    });
+
+    document.getElementById('split-rose-plat').addEventListener('click', () => {
+      state.splitLeft = { hex: '#E0A39A', name: 'Rose Gold', metallic: METALLIC_SWATCHES[1] };
+      state.splitRight = { hex: '#D8DCE2', name: 'Platinum', metallic: METALLIC_SWATCHES[4] };
+      setDrapeMode('split');
+      showToast('Rose Gold vs. Platinum metallic split active');
+    });
+
+    toggleHairOverlayBtn.addEventListener('click', () => toggleHairOverlay());
+    hairLabToggleBtn.addEventListener('click', () => toggleHairOverlay());
+
+    document.querySelectorAll('.hair-cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.hair-cat-tab').forEach(t => {
+          t.classList.remove('active', 'bg-charcoal', 'text-white');
+          t.classList.add('text-mutedInk');
+        });
+        tab.classList.add('active', 'bg-charcoal', 'text-white');
+        tab.classList.remove('text-mutedInk');
+        renderHairGrid(tab.dataset.hairCat);
+      });
+    });
+
+    hairOpacitySlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.hairOpacity = val / 100;
+      drapeHair.style.opacity = state.hairOpacity;
+      hairOpacityVal.textContent = `${val}%`;
+    });
+
+    hairCrownSlider.addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      state.hairCrownY = val;
+      hairMaskInner.setAttribute('cy', String(val));
+      hairCrownVal.textContent = String(val);
+    });
+
+    neutralToggle.addEventListener('click', () => {
+      const isNeutral = document.body.classList.toggle('neutral-mode');
+      showToast(isNeutral ? 'Neutral mid-gray (#808080) backdrop enabled' : 'Alabaster studio backdrop restored');
+    });
+
+    captureBtn.addEventListener('click', captureSnapshot);
+    downloadGridBtn.addEventListener('click', downloadComparisonGrid);
+    clearSnapshotsBtn.addEventListener('click', () => {
+      state.snapshots = [];
+      renderSnapshots();
+      showToast('Snapshots cleared');
+    });
+
+    customColorInput.addEventListener('input', (e) => {
+      const hex = e.target.value.toUpperCase();
+      customColorPreview.style.backgroundColor = hex;
+      customHexText.value = hex;
+      applyColor(hex, 'Custom', null);
+    });
+
+    applyCustomBtn.addEventListener('click', () => {
+      let hex = customHexText.value.trim();
+      if (!hex.startsWith('#')) hex = '#' + hex;
+      if (/^#[0-9A-Fa-f]{6}$/.test(hex)) {
+        applyColor(hex.toUpperCase(), 'Custom', null);
+        showToast(`Applied custom drape ${hex.toUpperCase()}`);
+      } else {
+        showToast('Please enter a valid 6-digit hex code');
+      }
+    });
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      renderUndertoneGrids();
+      renderMetallicGrid();
+      renderHairGrid('Naturals');
+      renderSubSeasons('Spring');
+      renderSnapshots();
+      applyColor('#C97B63', 'Terracotta', null);
+    });
+  </script>
+</body>
+</html>
